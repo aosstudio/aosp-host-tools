@@ -9,11 +9,10 @@ source_dir="$work/source"
 cache="$root/out/inputs/tool"
 python=${PYTHON:-python3}
 mkdir -p "$package/bin" "$package/share/licenses" "$work/generated" "$work/rust" "$work/jdk"
-tar -xzf "$cache/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz" -C "$work/jdk"
+tar -xzf "$cache/$JDK_ASSET" -C "$work/jdk"
 
-bootstrap="$root/out/dist/aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-linux-x86_64.tar.gz"
-tar -xzf "$bootstrap" -C "$work"
-bootstrap_bin="$work/aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-linux-x86_64/bin"
+tar -xzf "$root/out/dist/$BOOTSTRAP_PACKAGE.tar.gz" -C "$work"
+bootstrap_bin="$work/$BOOTSTRAP_PACKAGE/bin"
 release="$work/release"
 mkdir "$release"
 (
@@ -32,6 +31,8 @@ done
 export PATH="$work/rust/bin:$PATH"
 export CARGO_HOME="$work/cargo" CARGO_TARGET_DIR="$work/cargo-target"
 export CC=clang-21 CXX=clang++-21 CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=clang-21
+export CFLAGS="$NATIVE_FLAGS" CXXFLAGS="$NATIVE_FLAGS"
+export RUSTFLAGS="--remap-path-prefix=$work=/build -Ctarget-cpu=x86-64"
 rustc --version
 "$python" "$root/scripts/crates.py" "$work" "$package/share/licenses"
 mkdir -p "$CARGO_HOME"
@@ -49,6 +50,8 @@ EOF_CARGO
 (
   cd "$source_dir/build/make/tools/aconfig"
   patch --batch -p1 -i "$root/patches/aconfig-host-cargo.patch"
+  mv -- Cargo.toml "$source_dir/Cargo.toml"
+  cd "$source_dir"
   cp -- "$root/locks/aconfig-Cargo.lock" Cargo.lock
   mkdir -p "$source_dir/prebuilts/sdk"
   cargo build --frozen --release --jobs "$jobs" --package aconfig
@@ -59,17 +62,13 @@ mkdir -p "$flags_app/protos"
 install -m 0644 "$source_dir/build/soong/scripts/aconfig-to-metalava-flags.py" "$flags_app/__main__.py"
 proto_dir="$source_dir/build/make/tools/aconfig/aconfig_protos"
 protoc -I "$proto_dir" --python_out="$flags_app" "$proto_dir/protos/aconfig.proto"
+find "$flags_app" -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
 "$python" -m zipapp "$flags_app" -p /usr/bin/python3 -o "$package/bin/aconfig-to-metalava-flags"
 bash "$root/scripts/resource-flags.sh" "$source_dir" "$work" "$package/bin/aconfig" "$release_flags"
 "$package/bin/aconfig-to-metalava-flags" "$work/android-content-res.pb" > "$work/metalava-flags.xml"
 grep -F 'android.content.res' "$work/metalava-flags.xml" >/dev/null
 
-for deb in "$cache"/libc++{,-22-dev,abi-22-dev}*.deb "$cache"/libunwind-22-dev*.deb; do
-  if [[ -f "$deb" ]]; then
-    dpkg-deb -x "$deb" "$work/llvm"
-  fi
-done
-libcxx="$work/llvm/usr/lib/x86_64-linux-gnu"
+libcxx=/usr/lib/x86_64-linux-gnu
 mkdir "$work/static-runtime"
 (
   cd "$work/static-runtime"
@@ -81,7 +80,7 @@ install -m 0755 "$cache/protoc-4.33.5-linux-x86_64.exe" "$work/protoc"
 "$work/protoc" --version
 cmake -S "$root/native" -B "$work/aapt2" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-21 -DCMAKE_CXX_COMPILER=clang++-21 \
-  "-DCMAKE_CXX_FLAGS=-stdlib=libc++ -nostdinc++ -isystem $work/llvm/usr/lib/llvm-22/include/c++/v1" \
+  "-DCMAKE_CXX_FLAGS=$NATIVE_FLAGS -stdlib=libc++ -nostdinc++ -isystem /usr/lib/llvm-22/include/c++/v1" \
   "-DCMAKE_EXE_LINKER_FLAGS=-L$work/static-runtime -static-libstdc++" \
   -DCMAKE_CXX_FLAGS_RELEASE='-O2 -DNDEBUG' \
   "-DAOSP_SOURCE=$source_dir" "-DAOSP_WORK=$work" "-DAOSP_JDK=$work/jdk" "-DAOSP_PROTOC=$work/protoc"
@@ -96,7 +95,7 @@ for project in external/{abseil-cpp,fmtlib,protobuf,rust/cxx} system/{libbase,li
     install -m 0644 "$notice" "$package/share/licenses/${project//\//-}-${notice##*/}"
   done
 done
-for library in "$work/llvm/usr/share/doc/"{libc++-22-dev,libc++abi-22-dev,libunwind-22-dev}; do
+for library in /usr/share/doc/{libc++-22-dev,libc++abi-22-dev,libunwind-22-dev}; do
   install -m 0644 "$library/copyright" "$package/share/licenses/${library##*/}"
 done
 install -m 0644 /usr/share/doc/zlib1g-dev/copyright "$package/share/licenses/zlib"

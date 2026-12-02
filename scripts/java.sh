@@ -9,11 +9,11 @@ jdk="$work/jdk"
 source_dir="$work/source"
 metalava="$source_dir/tools/metalava"
 mkdir -p "$jdk" "$package/bin" "$package/framework" "$package/share/licenses"
-tar -xzf "$root/out/inputs/tool/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz" -C "$jdk"
+tar -xzf "$root/out/inputs/tool/$JDK_ASSET" -C "$jdk"
 "$jdk/bin/java" -version
-bootstrap=aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-linux-x86_64
-tar -xzf "$root/out/dist/$bootstrap.tar.gz" -C "$work"
-merge_zips="$work/$bootstrap/bin/merge_zips"
+tar -xzf "$root/out/dist/$BOOTSTRAP_PACKAGE.tar.gz" -C "$work"
+merge_zips="$work/$BOOTSTRAP_PACKAGE/bin/merge_zips"
+jar_date=$(date -u -d "@$SOURCE_DATE_EPOCH" '+%FT%TZ')
 
 compiler_list=$("$python" "$root/scripts/inputs.py" java --jars compiler)
 runtime_list=$("$python" "$root/scripts/inputs.py" java --jars metalava)
@@ -41,7 +41,7 @@ for module in "${modules[@]}"; do
   main="$metalava/$module/src/main"
   java_roots+=("$main/java")
   if [[ -d "$main/resources" ]]; then
-    "$jdk/bin/jar" --create --file "$module-resources.jar" -C "$main/resources" .
+    "$jdk/bin/jar" --create --date="$jar_date" --file "$module-resources.jar" -C "$main/resources" .
     resource_jars+=("$module-resources.jar")
   fi
 done
@@ -57,12 +57,12 @@ classpath=${runtime_list//$'\n'/:}
 "$jdk/bin/javac" --release 17 -proc:none -encoding UTF-8 \
   -cp "metalava-classes:$classpath" -d metalava-classes @metalava-java.txt
 cp "$metalava/version.properties" metalava-classes/
-"$jdk/bin/jar" --create --file metalava-classes.jar -C metalava-classes .
+"$jdk/bin/jar" --create --date="$jar_date" --file metalava-classes.jar -C metalava-classes .
 
 find "$source_dir/frameworks/base/tools/sdkparcelables/src" -name '*.kt' | sort > parcelables.txt
 "${compiler[@]}" -classpath "${parcelables_list//$'\n'/:}" -module-name sdkparcelables \
   -d parcelables-classes @parcelables.txt
-"$jdk/bin/jar" --create --file sdkparcelables-classes.jar -C parcelables-classes .
+"$jdk/bin/jar" --create --date="$jar_date" --file sdkparcelables-classes.jar -C parcelables-classes .
 
 printf 'Main-Class: com.android.tools.metalava.Driver\n' > metalava.mf
 printf 'Main-Class: com.android.sdkparcelables.MainKt\n' > sdkparcelables.mf

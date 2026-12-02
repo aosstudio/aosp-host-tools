@@ -11,7 +11,7 @@ mkdir -p "$package/bin" "$package/share/licenses"
 
 tar -xzf "$tool_input/go1.25.4.linux-amd64.tar.gz" -C "$work"
 export GOROOT="$work/go" GOPATH="$work/gopath" GOCACHE="$work/go-cache"
-export GO111MODULE=off GOENV=off GOTOOLCHAIN=local GOPROXY=off CGO_ENABLED=0
+export GO111MODULE=off GOAMD64=v1 GOENV=off GOTOOLCHAIN=local GOPROXY=off CGO_ENABLED=0
 go="$GOROOT/bin/go"
 "$go" version
 
@@ -44,7 +44,7 @@ kati_commit=81362a8030f5639195cda24a3e651892c0a185f4
   patch --batch -p1 -i "$root/patches/ckati-handle-empty-file.patch"
   make -j"$jobs" KATI_VERSION="$kati_commit" \
     KATI_CXX=clang++-21 KATI_LD=clang++-21 \
-    KATI_CXXFLAGS='-O2 -MMD -MP -DNOLOG -D_GLIBCXX_ASSERTIONS' ckati
+    KATI_CXXFLAGS="-O2 -MMD -MP -DNOLOG -D_GLIBCXX_ASSERTIONS $NATIVE_FLAGS" ckati
   install -m 0755 ckati "$package/bin/ckati"
 )
 (
@@ -53,14 +53,15 @@ kati_commit=81362a8030f5639195cda24a3e651892c0a185f4
   mkdir -p "$work/host-bin"
   ln -sf -- "$(command -v "${PYTHON:-python3}")" "$work/host-bin/python"
   export PATH="$work/host-bin:$PATH"
-  CXX=clang++-21 CFLAGS='-O2' CXXFLAGS='-O2' "${PYTHON:-python3}" configure.py --bootstrap
+  CXX=clang++-21 CFLAGS="-O2 $NATIVE_FLAGS" "${PYTHON:-python3}" configure.py --bootstrap
   install -m 0755 ninja "$package/bin/ninja"
 )
 (
   cd "$source_dir/external/toybox"
   cp config-linux .config
   make silentoldconfig </dev/null
-  make -j"$jobs" CC=clang-21
+  # Keep the ELF ABI notes for the baseline check.
+  make -j"$jobs" CC=clang-21 CFLAGS="$NATIVE_FLAGS" STRIP='strip -s -R .comment'
   install -m 0755 toybox "$package/bin/toybox"
 )
 

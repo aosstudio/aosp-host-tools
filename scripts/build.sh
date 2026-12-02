@@ -6,11 +6,15 @@ cd "$root"
 [[ $(uname -sm) == 'Linux x86_64' ]]
 group=$1
 jobs=$2
+name=$3
 python=${PYTHON:-python3}
+umask 022
 mkdir -p out/dist
 work=$(mktemp -d "$root/out/$group.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export LC_ALL=C TZ=UTC TMPDIR="$work/tmp"
+export NATIVE_FLAGS="-march=x86-64 -ffile-prefix-map=$work=/build"
+unset JDK_JAVA_OPTIONS JAVA_TOOL_OPTIONS _JAVA_OPTIONS CLASSPATH
 mkdir -p "$TMPDIR"
 case "$group" in
   bootstrap) inputs=(bootstrap) ;;
@@ -19,11 +23,10 @@ case "$group" in
   *) exit 2 ;;
 esac
 "$python" scripts/inputs.py "${inputs[@]}" --source "$work/source"
-name="aosstudio-aosp-host-tools-$group-17.0.0_r1-linux-x86_64"
 package="$work/$name"
 mkdir -p "$package/share"
 bash "scripts/$group.sh" "$root" "$work" "$package" "$jobs"
 install -m 0644 locks/inputs.json "$package/share/inputs.json"
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@1780617600 \
-  -czf "$work/$name.tar.gz" -C "$work" "$name"
+tar --create --format=gnu --sort=name --owner=0 --group=0 --numeric-owner \
+  --mtime="@$SOURCE_DATE_EPOCH" -C "$work" "$name" | gzip -n > "$work/$name.tar.gz"
 mv -- "$work/$name.tar.gz" "$root/out/dist/"

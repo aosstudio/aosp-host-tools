@@ -4,14 +4,17 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 group=$1
+name=$2
 python=${PYTHON:-python3}
-name="aosstudio-aosp-host-tools-$group-17.0.0_r1-linux-x86_64"
 work=$(mktemp -d "$root/out/verify-$group.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export LC_ALL=C TZ=UTC TMPDIR="$work/tmp"
 mkdir -p "$TMPDIR"
 tar -xzf "out/dist/$name.tar.gz" -C "$work"
 bin="$work/$name/bin"
+if [[ $group == bootstrap || $group == generators ]]; then
+  bash "$root/build-common/scripts/check-x86-64-baseline.sh" "$bin"
+fi
 cd "$work"
 
 case "$group" in
@@ -57,7 +60,7 @@ case "$group" in
     export JAVA_HOME="$work/jdk"
     unset JDK_JAVA_OPTIONS JAVA_TOOL_OPTIONS _JAVA_OPTIONS CLASSPATH
     mkdir "$JAVA_HOME" classes
-    tar -xzf "$root/out/inputs/tool/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz" -C "$JAVA_HOME"
+    tar -xzf "$root/out/inputs/tool/$JDK_ASSET" -C "$JAVA_HOME"
     "$bin/metalava" --version
     for provider in psi turbine; do
       "$bin/metalava" "-JDjava.io.tmpdir=$TMPDIR" --no-color --source-model-provider "$provider" \
