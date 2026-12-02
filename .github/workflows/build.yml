@@ -6,83 +6,99 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   bootstrap:
     runs-on: ubuntu-26.04
+    container: docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d
+    outputs:
+      asset: ${{ steps.build.outputs.asset }}
     steps:
+      - name: Install system tools
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends ca-certificates curl git python3
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
+          submodules: true
 
       - name: Install bootstrap build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends clang-21 build-essential pkg-config libssl-dev patch
+          bash scripts/install-debian-deps.sh bootstrap
+          bash build-common/scripts/check-x86-64-baseline.sh --require-note "$(gcc -print-file-name=Scrt1.o)"
 
       - name: Build bootstrap tools
-        run: make build-bootstrap PYTHON=python BUILD_JOBS=4
+        id: build
+        run: |
+          make build-bootstrap BUILD_JOBS=4
+          printf 'asset=%s\n' "$(make --no-print-directory package-name GROUP=bootstrap)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aosp-host-tools-bootstrap-linux-x86_64
-          path: out/dist/*-bootstrap-*-linux-x86_64.tar.gz
-          compression-level: 0
+          name: ${{ steps.build.outputs.asset }}
+          path: out/dist/${{ steps.build.outputs.asset }}
+          archive: false
           overwrite: true
           if-no-files-found: error
 
       - name: Verify bootstrap tools
-        run: make verify-bootstrap PYTHON=python
+        run: make verify-bootstrap
 
   tools:
     needs: bootstrap
     runs-on: ubuntu-26.04
+    container: docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d
     strategy:
       fail-fast: false
       matrix:
         group: [generators, java]
     steps:
+      - name: Install system tools
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends ca-certificates curl git make python3
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
+          submodules: true
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: aosp-host-tools-bootstrap-linux-x86_64
+          name: ${{ needs.bootstrap.outputs.asset }}
           path: out/dist
 
       - name: Install native build dependencies
         if: matrix.group == 'generators'
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends \
-            clang-21 llvm-21 build-essential cmake ninja-build pkg-config patch \
-            zlib1g-dev libpng-dev libexpat1-dev protobuf-compiler python3-protobuf
+          bash scripts/install-debian-deps.sh generators
+          bash build-common/scripts/check-x86-64-baseline.sh --require-note "$(gcc -print-file-name=Scrt1.o)"
 
       - name: Build host tools
+        id: build
         env:
           TOOL_GROUP: ${{ matrix.group }}
-        run: make "build-$TOOL_GROUP" PYTHON=python BUILD_JOBS=4
+        run: |
+          make "build-$TOOL_GROUP" BUILD_JOBS=4
+          printf 'asset=%s\n' "$(make --no-print-directory package-name GROUP="$TOOL_GROUP")" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aosp-host-tools-${{ matrix.group }}-linux-x86_64
-          path: out/dist/*-${{ matrix.group }}-*-linux-x86_64.tar.gz
-          compression-level: 0
+          name: ${{ steps.build.outputs.asset }}
+          path: out/dist/${{ steps.build.outputs.asset }}
+          archive: false
           overwrite: true
           if-no-files-found: error
 
       - name: Verify host tools
         env:
           TOOL_GROUP: ${{ matrix.group }}
-        run: make "verify-$TOOL_GROUP" PYTHON=python
+        run: make "verify-$TOOL_GROUP"
 
   publish:
     needs: [bootstrap, tools]
@@ -96,41 +112,29 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: aosp-host-tools-*-linux-x86_64
+          pattern: aosstudio-aosp-host-tools-*.tar.gz
           path: out/dist
           merge-multiple: true
 
-      - name: Publish nightly release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Prepare Nightly assets
+        id: nightly
         run: |
           shopt -s nullglob
           assets=()
           for group in bootstrap generators java; do
-            packages=(out/dist/aosstudio-aosp-host-tools-"$group"-*-linux-x86_64.tar.gz)
+            packages=(out/dist/aosstudio-aosp-host-tools-"$group"-*.tar.gz)
             test "${#packages[@]}" -eq 1
-            test -s "${packages[0]}"
-            assets+=("${packages[0]}")
+            asset=${packages[0]}
+            test -s "$asset"
+            nightly="out/dist/aosstudio-aosp-host-tools-nightly-${asset#out/dist/aosstudio-aosp-host-tools-}"
+            mv -- "$asset" "$nightly"
+            assets+=("$nightly")
           done
+          printf '%s\n' 'assets<<EOF' "${assets[@]}" 'EOF' >> "$GITHUB_OUTPUT"
 
-          tag=latest
-          ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
-            --jq '.[] | select(.ref == "refs/tags/latest") | .ref')
-          if [[ -n "$ref" ]]; then
-            gh api --silent --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" \
-              -f "sha=$GITHUB_SHA" -F force=true
-          else
-            gh api --silent --method POST "repos/$GH_REPO/git/refs" \
-              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA"
-          fi
-
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "${assets[@]}" --clobber
-            gh release edit "$tag" --draft=false --prerelease --latest=false \
-              --title 'Nightly build' --notes ''
-          else
-            gh release create "$tag" "${assets[@]}" --verify-tag --prerelease --latest=false \
-              --title 'Nightly build' --notes ''
-          fi
+      - name: Publish Nightly release
+        uses: aosstudio/build-common/actions/publish-nightly@ab761ec845b8f3f53558e25462e55ee77c2f4505
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          assets: ${{ steps.nightly.outputs.assets }}

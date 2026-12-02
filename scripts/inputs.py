@@ -3,13 +3,13 @@
 import argparse
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
-from hashlib import file_digest, sha256
+from hashlib import sha256
 import json
 from pathlib import Path
-import subprocess
 import tarfile
-from tempfile import TemporaryDirectory
 from typing import NotRequired, TypedDict, cast
+
+from build_common.fetch import fetch_verified, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,11 +37,6 @@ def groups() -> dict[str, Group]:
     return cast(dict[str, Group], json.loads((ROOT / "locks/inputs.json").read_text()))
 
 
-def digest(path: Path) -> str:
-    with path.open("rb") as stream:
-        return file_digest(stream, "sha256").hexdigest()
-
-
 def tree_digest(path: Path) -> str:
     # Gitiles repacks immutable trees with variable archive headers.
     entries: dict[str, tuple[str, int, str]] = {}
@@ -61,43 +56,12 @@ def tree_digest(path: Path) -> str:
 
 
 def fetch(kind: str, name: str, record: Download, *, normalize: bool = False) -> None:
-    target = CACHE / kind / name
-    checksum = tree_digest if normalize else digest
-    if target.is_file() and checksum(target) == record["sha256"]:
-        return
-    url = record["url"]
-    if not url.startswith("https://"):
-        raise ValueError(f"Only HTTPS is supported: {url}")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=target.parent) as scratch:
-        temporary = Path(scratch) / name
-        subprocess.run(
-            [
-                "curl",
-                "--disable",
-                "--proto",
-                "=https",
-                "--proto-redir",
-                "=https",
-                "--fail",
-                "--silent",
-                "--show-error",
-                "--location",
-                "--retry",
-                "3",
-                "--connect-timeout",
-                "20",
-                "--max-time",
-                "300",
-                "--output",
-                temporary,
-                url,
-            ],
-            check=True,
-        )
-        if checksum(temporary) != record["sha256"]:
-            raise ValueError(f"SHA-256 mismatch for {url}")
-        temporary.replace(target)
+    fetch_verified(
+        CACHE / kind / name,
+        record["url"],
+        record["sha256"],
+        checksum=tree_digest if normalize else sha256_file,
+    )
 
 
 def stage_members(

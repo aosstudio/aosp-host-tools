@@ -1,10 +1,19 @@
 Limit the standalone Cargo build to the originally qualified host CLI and its dependencies.
 
+The build moves the workspace manifest to the staged AOSP root so Cargo hashes
+local dependency paths relative to the workspace. See https://github.com/rust-lang/cargo/issues/7645.
+
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -1,16 +1,7 @@
+@@ -1,16 +1,13 @@
  [workspace]
-+members = ["aconfig", "aconfig_protos", "aconfig_storage_file", "convert_finalized_flags"]
++members = [
++    "build/make/tools/aconfig/aconfig",
++    "build/make/tools/aconfig/aconfig_protos",
++    "build/make/tools/aconfig/aconfig_storage_file",
++    "build/make/tools/aconfig/convert_finalized_flags",
++]
++exclude = ["external"]
 +resolver = "2"
  
 -members = [
@@ -22,8 +31,8 @@ Limit the standalone Cargo build to the originally qualified host CLI and its de
 -
 -resolver = "2"
 +[patch.crates-io]
-+cxx = { path = "../../../../external/rust/cxx" }
-+cxx-build = { path = "../../../../external/rust/cxx/gen/build" }
++cxx = { path = "external/rust/cxx" }
++cxx-build = { path = "external/rust/cxx/gen/build" }
 --- a/aconfig/Cargo.toml
 +++ b/aconfig/Cargo.toml
 @@ -11,8 +11,8 @@

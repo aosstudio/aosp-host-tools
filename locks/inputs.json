@@ -540,34 +540,9 @@
         "sha256": "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
         "license": "Unlicense OR MIT"
       },
-      "libc++-22-dev_22.1.2-1ubuntu1_amd64.deb": {
-        "url": "https://snapshot.ubuntu.com/ubuntu/20261121T235959Z/pool/universe/l/llvm-toolchain-22/libc++-22-dev_22.1.2-1ubuntu1_amd64.deb",
-        "sha256": "b777933beb4a0e02feadc81cbfd3088e3f0059d700414f48c4bf95003503669f",
-        "license": "Apache-2.0 WITH LLVM-exception (LLVM runtime)"
-      },
-      "libc++abi-22-dev_22.1.2-1ubuntu1_amd64.deb": {
-        "url": "https://snapshot.ubuntu.com/ubuntu/20261121T235959Z/pool/universe/l/llvm-toolchain-22/libc++abi-22-dev_22.1.2-1ubuntu1_amd64.deb",
-        "sha256": "d511b28f867511eebf2b540d471c552a08369362f8359109b7a1b2ea13f554f5",
-        "license": "Apache-2.0 WITH LLVM-exception (LLVM runtime)"
-      },
-      "libunwind-22-dev_22.1.2-1ubuntu1_amd64.deb": {
-        "url": "https://snapshot.ubuntu.com/ubuntu/20261121T235959Z/pool/universe/l/llvm-toolchain-22/libunwind-22-dev_22.1.2-1ubuntu1_amd64.deb",
-        "sha256": "9f8b82e7b2ae307f2fd8eddfd160ae30f5091c73ffea20392588ce42b21445fd",
-        "license": "Apache-2.0 WITH LLVM-exception (LLVM runtime)"
-      },
-      "libc++1_22.1.2-1ubuntu1_amd64.deb": {
-        "url": "https://snapshot.ubuntu.com/ubuntu/20261121T235959Z/pool/universe/l/llvm-toolchain-22/libc++1_22.1.2-1ubuntu1_amd64.deb",
-        "sha256": "e548e151203722ffcf84946fde7a400755ad0e002232144196f90d7f7abdd76e",
-        "license": "Apache-2.0 WITH LLVM-exception (LLVM runtime)"
-      },
-      "libc++abi1_22.1.2-1ubuntu1_amd64.deb": {
-        "url": "https://snapshot.ubuntu.com/ubuntu/20261121T235959Z/pool/universe/l/llvm-toolchain-22/libc++abi1_22.1.2-1ubuntu1_amd64.deb",
-        "sha256": "8937a1365813dafbc4c8b57f3bd0fe26b944be4113cc9d920d96d0d192a670e3",
-        "license": "Apache-2.0 WITH LLVM-exception (LLVM runtime)"
-      },
-      "aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz",
-        "sha256": "38ea3237e496258a103aa482a7733a08bef94572473625d47a2f5a9854948840",
+      "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
+        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+        "sha256": "2fdcd9dbbba6c80dfd9a96422ce6efefa6b84d2dfb04ff01e59e072872afe9d5",
         "license": "GPL-2.0-only WITH Classpath-exception-2.0"
       }
     }
@@ -590,9 +565,9 @@
       }
     },
     "tool": {
-      "aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz",
-        "sha256": "38ea3237e496258a103aa482a7733a08bef94572473625d47a2f5a9854948840",
+      "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
+        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+        "sha256": "2fdcd9dbbba6c80dfd9a96422ce6efefa6b84d2dfb04ff01e59e072872afe9d5",
         "license": "GPL-2.0-only WITH Classpath-exception-2.0"
       },
       "annotations-32.2.0-alpha02.jar": {
