@@ -83,14 +83,18 @@ def prepare(group_names: list[str], source: Path | None) -> None:
     for group in group_names:
         projects.update(locked[group]["source"])
         tools.update(locked[group]["tool"])
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    # Keep Gitiles archive generation below the burst that returned HTTP 503 in CI.
+    with ThreadPoolExecutor(max_workers=2) as pool:
         jobs = [
             pool.submit(fetch, "source", name, entry, normalize=True)
             for name, entry in projects.items()
         ]
-        jobs.extend(
+        for job in jobs:
+            job.result()
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        jobs = [
             pool.submit(fetch, "tool", name, entry) for name, entry in tools.items()
-        )
+        ]
         for job in jobs:
             job.result()
     if source is None:
