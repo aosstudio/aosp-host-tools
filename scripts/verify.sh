@@ -13,7 +13,14 @@ mkdir -p "$TMPDIR"
 tar -xzf "out/dist/$name.tar.gz" -C "$work"
 bin="$work/$name/bin"
 if [[ $group == bootstrap || $group == generators ]]; then
-  bash "$root/build-common/scripts/check-x86-64-baseline.sh" "$bin"
+  if [[ $HOST_ARCH == x86_64 ]]; then
+    bash "$root/build-common/scripts/check-x86-64-baseline.sh" "$bin"
+  else
+    for program in "$bin"/*; do
+      [[ ${program##*/} != aconfig-to-metalava-flags ]] || continue
+      readelf --file-header "$program" | grep -E 'Machine:[[:space:]]+AArch64$' >/dev/null
+    done
+  fi
 fi
 cd "$work"
 
@@ -21,7 +28,7 @@ case "$group" in
   bootstrap)
     "$python" "$root/scripts/inputs.py" bootstrap --source "$work/source"
     mkdir "$work/release"
-    tar -xzf "$root/out/inputs/tool/go1.25.4.linux-amd64.tar.gz" -C "$work"
+    tar -xzf "$root/out/inputs/tool/$GO_ASSET" -C "$work"
     (
       cd "$work/source"
       soong_output=$(GOROOT="$work/go" OUT_DIR="$work/soong-out" "$bin/soong_ui" --dumpvar-mode OUT_DIR)

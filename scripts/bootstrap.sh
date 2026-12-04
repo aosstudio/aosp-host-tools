@@ -9,7 +9,7 @@ jobs=$4
 tool_input="$root/out/inputs/tool"
 mkdir -p "$package/bin" "$package/share/licenses"
 
-tar -xzf "$tool_input/go1.25.4.linux-amd64.tar.gz" -C "$work"
+tar -xzf "$tool_input/$GO_ASSET" -C "$work"
 export GOROOT="$work/go" GOPATH="$work/gopath" GOCACHE="$work/go-cache"
 export GO111MODULE=off GOAMD64=v1 GOENV=off GOTOOLCHAIN=local GOPROXY=off CGO_ENABLED=0
 go="$GOROOT/bin/go"
