@@ -32,9 +32,7 @@ case "$group" in
 esac
 "$python" scripts/inputs.py "${inputs[@]}" --source "$work/source"
 package="$work/$name"
-mkdir -p "$package/share"
 bash "scripts/$group.sh" "$root" "$work" "$package" "$jobs"
-install -m 0644 locks/inputs.json "$package/share/inputs.json"
 tar --create --format=gnu --sort=name --owner=0 --group=0 --numeric-owner \
   --mtime="@$SOURCE_DATE_EPOCH" -C "$work" "$name" | gzip -n > "$work/$name.tar.gz"
 mv -- "$work/$name.tar.gz" "$root/out/dist/"

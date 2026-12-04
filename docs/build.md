@@ -28,7 +28,7 @@ For musl, install dependencies with `sh scripts/install-alpine-deps.sh` and pass
 | `generators` | `aconfig`, `aconfig-to-metalava-flags`, AOSP 17 `aapt2` |
 | `java` | Metalava, Turbine, `sdkparcelables`, launchers and runtime code |
 
-Find the group archives under `out/dist/`. Native archives carry a host triplet suffix. The Java archive bundles upstream dependencies, including the JNA libraries that select a native implementation at runtime. Each archive contains its licenses and input lock. Set `JAVA_HOME` to the extracted AOSStudio JDK when using the Java launchers. The flag-to-Metalava launcher uses the host Python Protobuf package. Nightly downloads use the `aosstudio-aosp-host-tools-nightly-` prefix.
+Find the group archives under `out/dist/`. Native archives carry a host triplet suffix. The Java archive bundles upstream dependencies, including the JNA libraries that select a native implementation at runtime. Each archive contains its applicable licenses and notices. Set `JAVA_HOME` to the extracted AOSStudio JDK when using the Java launchers. The flag-to-Metalava launcher uses the host Python Protobuf package. Nightly publishes the archives under their original filenames.
 
 The build uses the locked AOSP manifest commit's committer timestamp from [the AOSP version lock](../locks/aosp.mk) for package archives, the Python ZIP application and the intermediate JARs. The upstream JAR merge tool applies its own fixed entry timestamp to the packaged Java archives. Update the commit timestamp when updating the manifest version. Rebuild with the same host dependencies and locked inputs to compare archive digests.
 
