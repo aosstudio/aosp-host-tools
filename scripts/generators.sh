@@ -24,15 +24,25 @@ release_flags="$release/release_config-sdk-cp2a.varmk"
 grep -F 'RELEASE_PLATFORM_SDK_VERSION :=$= 37' "$release_flags"
 
 for tool in rustc cargo rust-std; do
-  archive="$tool-1.93.0-x86_64-unknown-linux-gnu"
+  archive="$tool-1.93.0-$RUST_TRIPLET"
   tar -xJf "$cache/$archive.tar.xz" -C "$work"
   bash "$work/$archive/install.sh" --prefix="$work/rust" --disable-ldconfig >/dev/null
 done
 export PATH="$work/rust/bin:$PATH"
 export CARGO_HOME="$work/cargo" CARGO_TARGET_DIR="$work/cargo-target"
-export CC=clang-21 CXX=clang++-21 CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=clang-21
+export CC=clang-21 CXX=clang++-21
+cargo_target=${RUST_TRIPLET^^}
+export "CARGO_TARGET_${cargo_target//-/_}_LINKER=$CC"
 export CFLAGS="$NATIVE_FLAGS" CXXFLAGS="$NATIVE_FLAGS"
-export RUSTFLAGS="--remap-path-prefix=$work=/build -Ctarget-cpu=x86-64"
+if [[ $HOST_LIBC == musl ]]; then
+  # cc-rs supplies the Rust triple. Use Clang's native triple to locate Alpine's C++ headers.
+  compiler_target=$("$CXX" -dumpmachine)
+  CXXFLAGS+=" --target=$compiler_target"
+fi
+export RUSTFLAGS="--remap-path-prefix=$work=/build"
+if [[ $HOST_ARCH == x86_64 ]]; then
+  RUSTFLAGS+=' -Ctarget-cpu=x86-64'
+fi
 rustc --version
 "$python" "$root/scripts/crates.py" "$work" "$package/share/licenses"
 mkdir -p "$CARGO_HOME"
@@ -68,19 +78,31 @@ bash "$root/scripts/resource-flags.sh" "$source_dir" "$work" "$package/bin/aconf
 "$package/bin/aconfig-to-metalava-flags" "$work/android-content-res.pb" > "$work/metalava-flags.xml"
 grep -F 'android.content.res' "$work/metalava-flags.xml" >/dev/null
 
-libcxx=/usr/lib/x86_64-linux-gnu
+case "$HOST_LIBC" in
+  gnu)
+    libcxx="/usr/lib/$HOST_TRIPLET"
+    cpp_headers=/usr/lib/llvm-22/include/c++/v1
+    llvm_ar='llvm-ar-21'
+    ;;
+  musl)
+    libcxx=/usr/lib
+    cpp_headers=/usr/include/c++/v1
+    llvm_ar=/usr/lib/llvm21/bin/llvm-ar
+    ;;
+  *) exit 2 ;;
+esac
 mkdir "$work/static-runtime"
 (
   cd "$work/static-runtime"
   printf 'CREATE libc++.a\nADDLIB %s/libc++.a\nADDLIB %s/libc++abi.a\nADDLIB %s/libunwind.a\nSAVE\nEND\n' \
-    "$libcxx" "$libcxx" "$libcxx" | llvm-ar-21 -M
+    "$libcxx" "$libcxx" "$libcxx" | "$llvm_ar" -M
 )
 
-install -m 0755 "$cache/protoc-4.33.5-linux-x86_64.exe" "$work/protoc"
+install -m 0755 "$cache/$PROTOC_ASSET" "$work/protoc"
 "$work/protoc" --version
 cmake -S "$root/native" -B "$work/aapt2" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-21 -DCMAKE_CXX_COMPILER=clang++-21 \
-  "-DCMAKE_CXX_FLAGS=$NATIVE_FLAGS -stdlib=libc++ -nostdinc++ -isystem /usr/lib/llvm-22/include/c++/v1" \
+  "-DCMAKE_CXX_FLAGS=$NATIVE_FLAGS -stdlib=libc++ -nostdinc++ -isystem $cpp_headers" \
   "-DCMAKE_EXE_LINKER_FLAGS=-L$work/static-runtime -static-libstdc++" \
   -DCMAKE_CXX_FLAGS_RELEASE='-O2 -DNDEBUG' \
   "-DAOSP_SOURCE=$source_dir" "-DAOSP_WORK=$work" "-DAOSP_JDK=$work/jdk" "-DAOSP_PROTOC=$work/protoc"
@@ -95,9 +117,13 @@ for project in external/{abseil-cpp,fmtlib,protobuf,rust/cxx} system/{libbase,li
     install -m 0644 "$notice" "$package/share/licenses/${project//\//-}-${notice##*/}"
   done
 done
-for library in /usr/share/doc/{libc++-22-dev,libc++abi-22-dev,libunwind-22-dev}; do
-  install -m 0644 "$library/copyright" "$package/share/licenses/${library##*/}"
-done
-install -m 0644 /usr/share/doc/zlib1g-dev/copyright "$package/share/licenses/zlib"
-install -m 0644 /usr/share/doc/libpng-dev/copyright "$package/share/licenses/libpng"
-install -m 0644 /usr/share/doc/libexpat1-dev/copyright "$package/share/licenses/expat"
+if [[ $HOST_LIBC == gnu ]]; then
+  for library in /usr/share/doc/{libc++-22-dev,libc++abi-22-dev,libunwind-22-dev}; do
+    install -m 0644 "$library/copyright" "$package/share/licenses/${library##*/}"
+  done
+  install -m 0644 /usr/share/doc/zlib1g-dev/copyright "$package/share/licenses/zlib"
+  install -m 0644 /usr/share/doc/libpng-dev/copyright "$package/share/licenses/libpng"
+  install -m 0644 /usr/share/doc/libexpat1-dev/copyright "$package/share/licenses/expat"
+else
+  install -m 0644 "$cache"/alpine-*-LICENSE "$package/share/licenses/"
+fi

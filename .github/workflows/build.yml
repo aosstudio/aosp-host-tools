@@ -11,97 +11,82 @@ defaults:
     shell: bash
 
 jobs:
-  bootstrap:
+  plan:
     runs-on: ubuntu-26.04
-    container: docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d
     outputs:
-      asset: ${{ steps.build.outputs.asset }}
+      hosts: ${{ steps.targets.outputs.hosts }}
+      tools: ${{ steps.targets.outputs.tools }}
     steps:
-      - name: Install system tools
+      - name: Select build targets
+        id: targets
         run: |
-          apt-get update
-          apt-get install --yes --no-install-recommends ca-certificates curl git python3
+          hosts=$(jq -c . <<'JSON'
+          [
+            {
+              "arch": "x86_64",
+              "libc": "gnu",
+              "runner": "ubuntu-26.04",
+              "image": "docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d"
+            },
+            {
+              "arch": "x86_64",
+              "libc": "musl",
+              "runner": "ubuntu-26.04",
+              "image": "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+            },
+            {
+              "arch": "aarch64",
+              "libc": "gnu",
+              "runner": "ubuntu-26.04-arm",
+              "image": "docker.io/library/debian:trixie-20261123-slim@sha256:65d15c0ac2dd6639a130a05ffaf36b9d60697ef8d07125d79aecaaa9871bc97b"
+            },
+            {
+              "arch": "aarch64",
+              "libc": "musl",
+              "runner": "ubuntu-26.04-arm",
+              "image": "docker.io/library/alpine:3.24.4@sha256:1829893486be257df5049ab3b7fc95afbd0fc09d89803cbc580bda1ba5386b29"
+            }
+          ]
+          JSON
+          )
+          tools=$(jq -c '
+            map(. + {group: "generators"}) +
+            [ .[] | select(.arch == "x86_64" and .libc == "gnu") | . + {group: "java"} ]
+          ' <<< "$hosts")
+          printf 'hosts=%s\ntools=%s\n' "$hosts" "$tools" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          submodules: true
-
-      - name: Install bootstrap build dependencies
-        run: |
-          bash scripts/install-debian-deps.sh bootstrap
-          bash build-common/scripts/check-x86-64-baseline.sh --require-note "$(gcc -print-file-name=Scrt1.o)"
-
-      - name: Build bootstrap tools
-        id: build
-        run: |
-          make build-bootstrap BUILD_JOBS=4
-          printf 'asset=%s\n' "$(make --no-print-directory package-name GROUP=bootstrap)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.build.outputs.asset }}
-          path: out/dist/${{ steps.build.outputs.asset }}
-          archive: false
-          overwrite: true
-          if-no-files-found: error
-
-      - name: Verify bootstrap tools
-        run: make verify-bootstrap
-
-  tools:
-    needs: bootstrap
-    runs-on: ubuntu-26.04
-    container: docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d
+  bootstrap:
+    name: Bootstrap ${{ matrix.arch }}-linux-${{ matrix.libc }}
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        group: [generators, java]
-    steps:
-      - name: Install system tools
-        run: |
-          apt-get update
-          apt-get install --yes --no-install-recommends ca-certificates curl git make python3
+        include: ${{ fromJSON(needs.plan.outputs.hosts) }}
+    uses: ./.github/workflows/build-stage.yml
+    with:
+      group: bootstrap
+      arch: ${{ matrix.arch }}
+      libc: ${{ matrix.libc }}
+      runner: ${{ matrix.runner }}
+      image: ${{ matrix.image }}
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          submodules: true
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ${{ needs.bootstrap.outputs.asset }}
-          path: out/dist
-
-      - name: Install native build dependencies
-        if: matrix.group == 'generators'
-        run: |
-          bash scripts/install-debian-deps.sh generators
-          bash build-common/scripts/check-x86-64-baseline.sh --require-note "$(gcc -print-file-name=Scrt1.o)"
-
-      - name: Build host tools
-        id: build
-        env:
-          TOOL_GROUP: ${{ matrix.group }}
-        run: |
-          make "build-$TOOL_GROUP" BUILD_JOBS=4
-          printf 'asset=%s\n' "$(make --no-print-directory package-name GROUP="$TOOL_GROUP")" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.build.outputs.asset }}
-          path: out/dist/${{ steps.build.outputs.asset }}
-          archive: false
-          overwrite: true
-          if-no-files-found: error
-
-      - name: Verify host tools
-        env:
-          TOOL_GROUP: ${{ matrix.group }}
-        run: make "verify-$TOOL_GROUP"
+  tools:
+    name: ${{ matrix.group }} ${{ matrix.arch }}-linux-${{ matrix.libc }}
+    needs: [plan, bootstrap]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.tools) }}
+    uses: ./.github/workflows/build-stage.yml
+    with:
+      group: ${{ matrix.group }}
+      arch: ${{ matrix.arch }}
+      libc: ${{ matrix.libc }}
+      runner: ${{ matrix.runner }}
+      image: ${{ matrix.image }}
 
   publish:
-    needs: [bootstrap, tools]
+    needs: [plan, bootstrap, tools]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
@@ -118,18 +103,25 @@ jobs:
 
       - name: Prepare Nightly assets
         id: nightly
+        env:
+          TOOLS: ${{ needs.plan.outputs.tools }}
         run: |
           shopt -s nullglob
           assets=()
-          for group in bootstrap generators java; do
-            packages=(out/dist/aosstudio-aosp-host-tools-"$group"-*.tar.gz)
+          targets=$(jq -r '
+            .[] |
+            if .group == "java" then ["java", ""]
+            else
+              (.arch + "-linux-" + .libc) as $host |
+              ["bootstrap", $host], ["generators", $host]
+            end | @tsv
+          ' <<< "$TOOLS")
+          while IFS=$'\t' read -r group host; do
+            packages=(out/dist/aosstudio-aosp-host-tools-"$group"-*"${host:+-$host}".tar.gz)
             test "${#packages[@]}" -eq 1
-            asset=${packages[0]}
-            test -s "$asset"
-            nightly="out/dist/aosstudio-aosp-host-tools-nightly-${asset#out/dist/aosstudio-aosp-host-tools-}"
-            mv -- "$asset" "$nightly"
-            assets+=("$nightly")
-          done
+            test -s "${packages[0]}"
+            assets+=("${packages[0]}")
+          done <<< "$targets"
           printf '%s\n' 'assets<<EOF' "${assets[@]}" 'EOF' >> "$GITHUB_OUTPUT"
 
       - name: Publish Nightly release
