@@ -43,12 +43,14 @@ if [[ $HOST_LIBC == musl ]]; then
   compiler_target=$("$CXX" -dumpmachine)
   CXXFLAGS+=" --target=$compiler_target"
 fi
+export RUSTFLAGS="--remap-path-prefix=$work=/build"
 if [[ $HOST_OS == macos ]]; then
   # Xcode 27's strip can misalign Rust proc-macro dylibs.
   # https://github.com/rust-lang/rust/issues/157750
   export CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=none
+  # Omit path-dependent debug maps before the linker computes LC_UUID.
+  RUSTFLAGS+=' -Clink-arg=-Wl,-S'
 fi
-export RUSTFLAGS="--remap-path-prefix=$work=/build"
 if [[ $RUST_HOST_TRIPLET == x86_64-* ]]; then
   RUSTFLAGS+=' -Ctarget-cpu=x86-64'
 fi
