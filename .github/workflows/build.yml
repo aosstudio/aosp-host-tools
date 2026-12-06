@@ -78,6 +78,9 @@ jobs:
   bootstrap:
     name: Bootstrap ${{ matrix.triplet }}
     needs: plan
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -94,6 +97,9 @@ jobs:
   tools:
     name: ${{ matrix.group }} ${{ matrix.triplet }}
     needs: [plan, bootstrap]
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
