@@ -55,3 +55,7 @@ The build uses the locked AOSP manifest commit's committer timestamp from [the A
 The native build reads the public `cp2a` release configuration and compiles the resource flag library used by AAPT2. The standalone Cargo recipe uses a pinned dependency graph. When invoking the packaged `soong_ui` directly, set `GOROOT` to the locked Go distribution. Soong bootstraps `soong_build` in the consumer's source tree so that its project-specific Blueprint modules and plugins are included.
 
 The checks exercise the released configuration, the Kati/Ninja handoff, Soong ZIP actions, AAPT2 resource compilation and linking, Metalava's PSI and Turbine models, and Parcelable discovery. The SDK platform project consumes the host tools to build and package its API 37 platform.
+
+## GitHub Actions
+
+Run the Build workflow manually and select the host ABIs to build. Only `x86_64-linux-gnu` is checked by default. Check `all` to build every ABI regardless of the individual selections. Selecting `x86_64-macos` also builds the ARM64 bootstrap tools needed for cross-compilation. The shared Java archive is built when `x86_64-linux-gnu` is selected. Successful runs on `main` publish the selected ABI archives and the Java archive when built. [Build workflow](../.github/workflows/build.yml)

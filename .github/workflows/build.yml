@@ -2,6 +2,35 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      all:
+        description: Build all supported targets
+        type: boolean
+        default: false
+      x86_64-linux-gnu:
+        description: Linux x86-64 with glibc
+        type: boolean
+        default: true
+      x86_64-linux-musl:
+        description: Linux x86-64 with musl
+        type: boolean
+        default: false
+      aarch64-linux-gnu:
+        description: Linux ARM64 with glibc
+        type: boolean
+        default: false
+      aarch64-linux-musl:
+        description: Linux ARM64 with musl
+        type: boolean
+        default: false
+      aarch64-macos:
+        description: macOS ARM64
+        type: boolean
+        default: false
+      x86_64-macos:
+        description: macOS x86-64 (cross-compiled)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +48,8 @@ jobs:
     steps:
       - name: Select build targets
         id: targets
+        env:
+          DISPATCH_INPUTS: ${{ toJSON(inputs) }}
         run: |
           hosts=$(jq -c '
             map(. + {triplet: (.arch + "-" + .os + (if .os == "linux" then "-" + .libc else "" end))})
@@ -69,11 +100,21 @@ jobs:
           ]
           JSON
           )
+          targets=$(jq -c --argjson inputs "$DISPATCH_INPUTS" '
+            map(select(.triplet as $target | $inputs.all or $inputs[$target] == true))
+            | if length == 0 then error("Select at least one host ABI") else . end
+          ' <<< "$hosts")
+          # The Intel macOS generators run the ARM64 bootstrap tools on the build host.
+          bootstrap=$(jq -c --argjson hosts "$hosts" '
+            if any(.triplet == "x86_64-macos") and all(.triplet != "aarch64-macos") then
+              . + [$hosts[] | select(.triplet == "aarch64-macos")]
+            else . end
+          ' <<< "$targets")
           tools=$(jq -c '
             map(. + {group: "generators"}) +
             [ .[] | select(.triplet == "x86_64-linux-gnu") | . + {group: "java"} ]
-          ' <<< "$hosts")
-          printf 'hosts=%s\ntools=%s\n' "$hosts" "$tools" >> "$GITHUB_OUTPUT"
+          ' <<< "$targets")
+          printf 'hosts=%s\ntools=%s\n' "$bootstrap" "$tools" >> "$GITHUB_OUTPUT"
 
   bootstrap:
     name: Bootstrap ${{ matrix.triplet }}
