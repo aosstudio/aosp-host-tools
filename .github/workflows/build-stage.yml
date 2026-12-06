@@ -9,18 +9,20 @@ on:
       arch:
         type: string
         required: true
-      libc:
+      os:
         type: string
         required: true
+      libc:
+        type: string
       runner:
         type: string
         required: true
       image:
         type: string
-        required: true
 
 permissions:
   contents: read
+  packages: write
 
 defaults:
   run:
@@ -35,8 +37,10 @@ jobs:
     env:
       TOOL_GROUP: ${{ inputs.group }}
       HOST_ARCH: ${{ inputs.arch }}
+      HOST_OS: ${{ inputs.os }}
       HOST_LIBC: ${{ inputs.libc }}
       ALPINE_ARM64: ${{ inputs.arch == 'aarch64' && inputs.libc == 'musl' }}
+      MAKE: ${{ inputs.os == 'macos' && 'gmake' || 'make' }}
     steps:
       - name: Install Debian system tools
         if: inputs.libc == 'gnu'
@@ -53,6 +57,38 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
+
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        continue-on-error: true
+        with:
+          version: '1.4.0'
+
+      - name: Enable the shared download cache
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          config="$RUNNER_TEMP/aosp-host-tools-registry.json"
+          if printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
+            --username "$GITHUB_ACTOR" --password-stdin; then
+            printf '%s\n' 'BUILD_COMMON_DOWNLOAD_CACHE=read-write' \
+              "BUILD_COMMON_DOWNLOAD_REGISTRY_CONFIG=$config" >> "$GITHUB_ENV"
+          else
+            echo '::warning::Could not enable the download cache. Build inputs will be fetched directly.'
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: inputs.os == 'macos'
+        with:
+          python-version: '3.13'
+
+      - name: Prepare macOS build tools
+        if: inputs.os == 'macos'
+        run: |
+          printf '%s\n' 'DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer' >> "$GITHUB_ENV"
+          brew install cmake gnu-sed gnu-tar make ninja
+          if [[ $TOOL_GROUP == generators ]]; then
+            python -m pip install --only-binary=:all: --no-deps protobuf==6.33.5
+          fi
 
       - name: Install Debian build dependencies
         if: inputs.libc == 'gnu' && inputs.group != 'java'
@@ -71,21 +107,34 @@ jobs:
         env:
           IMAGE: ${{ inputs.image }}
         run: |
+          cache_args=()
+          if [[ -n ${BUILD_COMMON_DOWNLOAD_CACHE:-} ]]; then
+            cache_args=(
+              --volume "$(command -v oras):/usr/local/bin/oras:ro"
+              --volume "$BUILD_COMMON_DOWNLOAD_REGISTRY_CONFIG:/run/download-registry.json:ro"
+              --env BUILD_COMMON_DOWNLOAD_REGISTRY_CONFIG=/run/download-registry.json
+              --env BUILD_COMMON_DOWNLOAD_CACHE --env GITHUB_REPOSITORY
+            )
+          fi
           docker run --detach --name host-tools-build \
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" --workdir "$GITHUB_WORKSPACE" \
             --env HOST_ARCH --env HOST_LIBC \
-            "$IMAGE" tail -f /dev/null
+            "${cache_args[@]}" "$IMAGE" tail -f /dev/null
           docker exec host-tools-build sh scripts/install-alpine-deps.sh
 
       - name: Resolve archive names
         id: package
         run: |
-          make_cmd=(make)
+          make_cmd=("$MAKE")
+          bootstrap_arch=$HOST_ARCH
+          if [[ $HOST_OS == macos ]]; then
+            bootstrap_arch=aarch64
+          fi
           if [[ $ALPINE_ARM64 == true ]]; then
             make_cmd=(docker exec host-tools-build make)
           fi
           asset=$("${make_cmd[@]}" --no-print-directory package-name GROUP="$TOOL_GROUP")
-          bootstrap=$("${make_cmd[@]}" --no-print-directory package-name GROUP=bootstrap)
+          bootstrap=$("${make_cmd[@]}" --no-print-directory package-name GROUP=bootstrap HOST_ARCH="$bootstrap_arch")
           printf 'asset=%s\nbootstrap=%s\n' "$asset" "$bootstrap" >> "$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -99,7 +148,7 @@ jobs:
           if [[ $ALPINE_ARM64 == true ]]; then
             docker exec host-tools-build make "build-$TOOL_GROUP" BUILD_JOBS=4
           else
-            make "build-$TOOL_GROUP" BUILD_JOBS=4
+            "$MAKE" "build-$TOOL_GROUP" BUILD_JOBS=4
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -112,8 +161,11 @@ jobs:
 
       - name: Verify host tools
         run: |
+          if [[ $HOST_OS == macos && $HOST_ARCH == x86_64 ]]; then
+            arch -x86_64 /usr/bin/true
+          fi
           if [[ $ALPINE_ARM64 == true ]]; then
             docker exec host-tools-build make "verify-$TOOL_GROUP"
           else
-            make "verify-$TOOL_GROUP"
+            "$MAKE" "verify-$TOOL_GROUP"
           fi

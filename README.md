@@ -2,12 +2,16 @@
 
 AOSStudio AOSP Host Tools provides the host build programs used to build the Android 17 SDK platform from AOSP sources.
 
-## Linux build targets
+## Host targets
 
 - `x86_64-linux-gnu`
 - `x86_64-linux-musl`
 - `aarch64-linux-gnu`
 - `aarch64-linux-musl`
+- `aarch64-macos`
+- `x86_64-macos`
+
+The macOS packages support macOS 12 or later. See [the build guide](docs/build.md) for prerequisites and commands.
 
 ## License
 

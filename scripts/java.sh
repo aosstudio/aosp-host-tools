@@ -13,16 +13,23 @@ tar -xzf "$root/out/inputs/tool/$JDK_ASSET" -C "$jdk"
 "$jdk/bin/java" -version
 tar -xzf "$root/out/dist/$BOOTSTRAP_PACKAGE.tar.gz" -C "$work"
 merge_zips="$work/$BOOTSTRAP_PACKAGE/bin/merge_zips"
-jar_date=$(date -u -d "@$SOURCE_DATE_EPOCH" '+%FT%TZ')
+if [[ $HOST_OS == macos ]]; then
+  jar_date=$(date -u -r "$SOURCE_DATE_EPOCH" '+%FT%TZ')
+else
+  jar_date=$(date -u -d "@$SOURCE_DATE_EPOCH" '+%FT%TZ')
+fi
 
 compiler_list=$("$python" "$root/scripts/inputs.py" java --jars compiler)
 runtime_list=$("$python" "$root/scripts/inputs.py" java --jars metalava)
 antlr_list=$("$python" "$root/scripts/inputs.py" java --jars antlr)
 turbine_list=$("$python" "$root/scripts/inputs.py" java --jars turbine)
 parcelables_list=$("$python" "$root/scripts/inputs.py" java --jars sdkparcelables)
-mapfile -t runtime <<< "$runtime_list"
-mapfile -t turbine <<< "$turbine_list"
-mapfile -t parcelables <<< "$parcelables_list"
+runtime=()
+turbine=()
+parcelables=()
+while IFS= read -r jar; do runtime+=("$jar"); done <<< "$runtime_list"
+while IFS= read -r jar; do turbine+=("$jar"); done <<< "$turbine_list"
+while IFS= read -r jar; do parcelables+=("$jar"); done <<< "$parcelables_list"
 compiler=("$jdk/bin/java" -Xmx6g "-Djava.io.tmpdir=$TMPDIR" -cp "${compiler_list//$'\n'/:}"
   org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17)
 
