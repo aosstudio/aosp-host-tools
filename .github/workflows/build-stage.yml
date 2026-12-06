@@ -58,23 +58,9 @@ jobs:
           persist-credentials: false
           submodules: true
 
-      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - uses: ./build-common/actions/setup-oras
+        id: oras
         continue-on-error: true
-        with:
-          version: '1.4.0'
-
-      - name: Enable the shared download cache
-        env:
-          GHCR_TOKEN: ${{ github.token }}
-        run: |
-          config="$RUNNER_TEMP/aosp-host-tools-registry.json"
-          if printf '%s' "$GHCR_TOKEN" | oras login ghcr.io --registry-config "$config" \
-            --username "$GITHUB_ACTOR" --password-stdin; then
-            printf '%s\n' 'BUILD_COMMON_DOWNLOAD_CACHE=read-write' \
-              "BUILD_COMMON_DOWNLOAD_REGISTRY_CONFIG=$config" >> "$GITHUB_ENV"
-          else
-            echo '::warning::Could not enable the download cache. Build inputs will be fetched directly.'
-          fi
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: inputs.os == 'macos'
@@ -106,14 +92,16 @@ jobs:
         if: inputs.arch == 'aarch64' && inputs.libc == 'musl'
         env:
           IMAGE: ${{ inputs.image }}
+          ORAS_SETUP_OUTCOME: ${{ steps.oras.outcome }}
         run: |
+          registry_config="${DOCKER_CONFIG:-$HOME/.docker}/config.json"
           cache_args=()
-          if [[ -n ${BUILD_COMMON_DOWNLOAD_CACHE:-} ]]; then
+          if [[ $ORAS_SETUP_OUTCOME == success && -r $registry_config ]]; then
             cache_args=(
               --volume "$(command -v oras):/usr/local/bin/oras:ro"
-              --volume "$BUILD_COMMON_DOWNLOAD_REGISTRY_CONFIG:/run/download-registry.json:ro"
+              --volume "$registry_config:/run/download-registry.json:ro"
               --env BUILD_COMMON_DOWNLOAD_REGISTRY_CONFIG=/run/download-registry.json
-              --env BUILD_COMMON_DOWNLOAD_CACHE --env GITHUB_REPOSITORY
+              --env GITHUB_REPOSITORY
             )
           fi
           docker run --detach --name host-tools-build \
