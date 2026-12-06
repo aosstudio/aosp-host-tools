@@ -162,8 +162,10 @@ set(ANDROID_UTILS
     "${AOSP_SOURCE}/system/core/libutils/Timers.cpp"
     "${AOSP_SOURCE}/system/core/libutils/Tokenizer.cpp"
     "${AOSP_SOURCE}/system/core/libutils/misc.cpp"
-    "${AOSP_SOURCE}/system/core/libutils/Looper.cpp"
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND ANDROID_UTILS "${AOSP_SOURCE}/system/core/libutils/Looper.cpp")
+endif()
 set(ANDROID_UTILS_BINDER
     "${AOSP_SOURCE}/system/core/libutils/binder/Errors.cpp"
     "${AOSP_SOURCE}/system/core/libutils/binder/RefBase.cpp"
@@ -182,8 +184,8 @@ set(ANDROID_CUTILS
     "${AOSP_SOURCE}/system/core/libcutils/properties.cpp"
     "${AOSP_SOURCE}/system/core/libcutils/record_stream.cpp"
     "${AOSP_SOURCE}/system/core/libcutils/strlcpy.c"
-    "${AOSP_SOURCE}/system/core/libcutils/canned_fs_config.cpp"
-    "${AOSP_SOURCE}/system/core/libcutils/fs_config.cpp"
+    "$<$<PLATFORM_ID:Linux>:${AOSP_SOURCE}/system/core/libcutils/canned_fs_config.cpp>"
+    "$<$<PLATFORM_ID:Linux>:${AOSP_SOURCE}/system/core/libcutils/fs_config.cpp>"
     "${AOSP_SOURCE}/system/core/libcutils/trace-host.cpp"
     "${AOSP_SOURCE}/system/core/libcutils/ashmem-host.cpp"
     "${AOSP_SOURCE}/system/core/libcutils/fs.cpp"

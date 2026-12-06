@@ -6,12 +6,25 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include("${CMAKE_CURRENT_LIST_DIR}/aapt2-sources.cmake")
 
 find_package(Threads REQUIRED)
-set(ZLIB_USE_STATIC_LIBS ON)
-set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
-find_package(ZLIB REQUIRED)
-find_package(PNG REQUIRED)
-find_package(EXPAT REQUIRED)
-unset(CMAKE_FIND_LIBRARY_SUFFIXES)
+if(APPLE)
+    find_package(ZLIB REQUIRED)
+    find_package(EXPAT REQUIRED)
+    set(PNG_SHARED OFF)
+    set(PNG_FRAMEWORK OFF)
+    set(PNG_TESTS OFF)
+    set(PNG_TOOLS OFF)
+    add_subdirectory("${AOSP_WORK}/libpng-1.6.59" libpng-build EXCLUDE_FROM_ALL)
+    add_library(PNG::PNG ALIAS png_static)
+    set(jni_platform darwin)
+else()
+    set(ZLIB_USE_STATIC_LIBS ON)
+    set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
+    find_package(ZLIB REQUIRED)
+    find_package(PNG REQUIRED)
+    find_package(EXPAT REQUIRED)
+    unset(CMAKE_FIND_LIBRARY_SUFFIXES)
+    set(jni_platform linux)
+endif()
 
 set(framework "${AOSP_SOURCE}/frameworks/base")
 set(soong "${AOSP_SOURCE}/build/soong")
@@ -35,7 +48,7 @@ include_directories(
     "${framework}/cmds/idmap2/libidmap2_policies/include"
     "${soong}/cc/libbuildversion/include"
     "${AOSP_SOURCE}/external/fmtlib/include"
-    "${AOSP_JDK}/include" "${AOSP_JDK}/include/linux"
+    "${AOSP_JDK}/include" "${AOSP_JDK}/include/${jni_platform}"
     "${AOSP_SOURCE}/external/googletest/googletest/include" "${AOSP_WORK}/generated/include"
     "${aapt}"
 )
@@ -101,7 +114,11 @@ if(EXISTS "${AOSP_WORK}/generated/include/android_content_res.h")
     add_executable(aapt2 ${AAPT2} ${ANDROIDFW} ${flag_sources})
     target_include_directories(aapt2 PRIVATE "${AOSP_SOURCE}/frameworks/native/include")
     target_compile_options(aapt2 PRIVATE -fno-exceptions -fno-rtti -Wno-deprecated-declarations)
-    target_link_options(aapt2 PRIVATE -Wl,--gc-sections)
+    if(APPLE)
+        target_link_options(aapt2 PRIVATE -Wl,-dead_strip)
+    else()
+        target_link_options(aapt2 PRIVATE -Wl,--gc-sections)
+    endif()
     target_link_libraries(aapt2 PRIVATE aapt2_host_support aapt2_protos PNG::PNG EXPAT::EXPAT)
 endif()
 

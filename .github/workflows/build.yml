@@ -20,43 +20,63 @@ jobs:
       - name: Select build targets
         id: targets
         run: |
-          hosts=$(jq -c . <<'JSON'
+          hosts=$(jq -c '
+            map(. + {triplet: (.arch + "-" + .os + (if .os == "linux" then "-" + .libc else "" end))})
+          ' <<'JSON'
           [
             {
               "arch": "x86_64",
+              "os": "linux",
               "libc": "gnu",
               "runner": "ubuntu-26.04",
               "image": "docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d"
             },
             {
               "arch": "x86_64",
+              "os": "linux",
               "libc": "musl",
               "runner": "ubuntu-26.04",
               "image": "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
             },
             {
               "arch": "aarch64",
+              "os": "linux",
               "libc": "gnu",
               "runner": "ubuntu-26.04-arm",
               "image": "docker.io/library/debian:trixie-20261123-slim@sha256:65d15c0ac2dd6639a130a05ffaf36b9d60697ef8d07125d79aecaaa9871bc97b"
             },
             {
               "arch": "aarch64",
+              "os": "linux",
               "libc": "musl",
               "runner": "ubuntu-26.04-arm",
               "image": "docker.io/library/alpine:3.24.4@sha256:1829893486be257df5049ab3b7fc95afbd0fc09d89803cbc580bda1ba5386b29"
+            },
+            {
+              "arch": "aarch64",
+              "os": "macos",
+              "libc": "",
+              "runner": "xcode-27",
+              "image": ""
+            },
+            {
+              "arch": "x86_64",
+              "os": "macos",
+              "libc": "",
+              "runner": "xcode-27",
+              "image": ""
             }
           ]
           JSON
           )
           tools=$(jq -c '
             map(. + {group: "generators"}) +
-            [ .[] | select(.arch == "x86_64" and .libc == "gnu") | . + {group: "java"} ]
+            [ .[] | select(.triplet == "x86_64-linux-gnu") | . + {group: "java"} ]
           ' <<< "$hosts")
           printf 'hosts=%s\ntools=%s\n' "$hosts" "$tools" >> "$GITHUB_OUTPUT"
 
   bootstrap:
-    name: Bootstrap ${{ matrix.arch }}-linux-${{ matrix.libc }}
+    name: Bootstrap ${{ matrix.triplet }}
     needs: plan
     strategy:
       fail-fast: false
@@ -66,12 +86,13 @@ jobs:
     with:
       group: bootstrap
       arch: ${{ matrix.arch }}
+      os: ${{ matrix.os }}
       libc: ${{ matrix.libc }}
       runner: ${{ matrix.runner }}
       image: ${{ matrix.image }}
 
   tools:
-    name: ${{ matrix.group }} ${{ matrix.arch }}-linux-${{ matrix.libc }}
+    name: ${{ matrix.group }} ${{ matrix.triplet }}
     needs: [plan, bootstrap]
     strategy:
       fail-fast: false
@@ -81,6 +102,7 @@ jobs:
     with:
       group: ${{ matrix.group }}
       arch: ${{ matrix.arch }}
+      os: ${{ matrix.os }}
       libc: ${{ matrix.libc }}
       runner: ${{ matrix.runner }}
       image: ${{ matrix.image }}
@@ -112,7 +134,7 @@ jobs:
             .[] |
             if .group == "java" then ["java", ""]
             else
-              (.arch + "-linux-" + .libc) as $host |
+              .triplet as $host |
               ["bootstrap", $host], ["generators", $host]
             end | @tsv
           ' <<< "$TOOLS")

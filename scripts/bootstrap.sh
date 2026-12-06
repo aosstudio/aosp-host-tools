@@ -14,6 +14,9 @@ export GOROOT="$work/go" GOPATH="$work/gopath" GOCACHE="$work/go-cache"
 export GO111MODULE=off GOAMD64=v1 GOENV=off GOTOOLCHAIN=local GOPROXY=off CGO_ENABLED=0
 go="$GOROOT/bin/go"
 "$go" version
+if [[ $HOST_OS == macos ]]; then
+  export GOOS=darwin GOARCH="$GO_TARGET_ARCH"
+fi
 
 # The upstream Go tools use import paths assigned by the AOSP bootstrap.
 link_go_package() {
@@ -39,11 +42,14 @@ for tool in sbox merge_zips zipsync; do
 done
 
 kati_commit=81362a8030f5639195cda24a3e651892c0a185f4
+if [[ $HOST_OS == macos ]]; then
+  NATIVE_FLAGS+=" -arch $MACOS_ARCH"
+fi
 (
   cd "$source_dir/external/kati"
   patch --batch -p1 -i "$root/patches/ckati-handle-empty-file.patch"
-  make -j"$jobs" KATI_VERSION="$kati_commit" \
-    KATI_CXX=clang++-21 KATI_LD=clang++-21 \
+  "$BUILD_MAKE" -j"$jobs" KATI_VERSION="$kati_commit" \
+    KATI_CXX="$NATIVE_CXX" KATI_LD="$NATIVE_CXX" \
     KATI_CXXFLAGS="-O2 -MMD -MP -DNOLOG -D_GLIBCXX_ASSERTIONS $NATIVE_FLAGS" ckati
   install -m 0755 ckati "$package/bin/ckati"
 )
@@ -53,30 +59,40 @@ kati_commit=81362a8030f5639195cda24a3e651892c0a185f4
   mkdir -p "$work/host-bin"
   ln -sf -- "$(command -v "${PYTHON:-python3}")" "$work/host-bin/python"
   export PATH="$work/host-bin:$PATH"
-  CXX=clang++-21 CFLAGS="-O2 $NATIVE_FLAGS" "${PYTHON:-python3}" configure.py --bootstrap
+  if [[ $HOST_OS == macos ]]; then
+    # Darwin debug maps retain the absolute object paths and their timestamps.
+    CXX="$NATIVE_CXX" CXXFLAGS="-O2 -g0 $NATIVE_FLAGS" "${PYTHON:-python3}" configure.py --with-python=python3
+    ninja -j"$jobs" ninja
+  else
+    CXX="$NATIVE_CXX" CFLAGS="-O2 $NATIVE_FLAGS" "${PYTHON:-python3}" configure.py --bootstrap
+  fi
   install -m 0755 ninja "$package/bin/ninja"
 )
 (
   cd "$source_dir/external/toybox"
-  cp config-linux .config
-  make silentoldconfig </dev/null
-  # Keep the ELF ABI notes for the baseline check.
-  make -j"$jobs" CC=clang-21 CFLAGS="$NATIVE_FLAGS" STRIP='strip -s -R .comment'
+  if [[ $HOST_OS == macos ]]; then
+    "$BUILD_MAKE" macos_defconfig CC="$NATIVE_CC" CFLAGS="$NATIVE_FLAGS"
+    CPUS=$jobs "$BUILD_MAKE" CC="$NATIVE_CC" CFLAGS="$NATIVE_FLAGS"
+  else
+    cp config-linux .config
+    "$BUILD_MAKE" silentoldconfig </dev/null
+    # Keep the ELF ABI notes for the baseline check.
+    "$BUILD_MAKE" -j"$jobs" CC="$NATIVE_CC" CFLAGS="$NATIVE_FLAGS" STRIP='strip -s -R .comment'
+  fi
   install -m 0755 toybox "$package/bin/toybox"
 )
 
-declare -A licenses=(
-  [Go]="$GOROOT/LICENSE"
-  [Soong]="$source_dir/build/soong/licenses/LICENSE"
-  [Blueprint]="$source_dir/build/blueprint/LICENSE"
-  [Go-Protobuf]="$source_dir/external/golang-protobuf/LICENSE"
-  [Starlark]="$source_dir/external/starlark-go/LICENSE"
-  [Pogreb]="$source_dir/external/pogreb/LICENSE"
-  [Go-cmp]="$source_dir/external/go-cmp/LICENSE"
-  [Kati]="$source_dir/external/kati/LICENSE"
-  [Ninja]="$source_dir/external/ninja/COPYING"
-  [Toybox]="$source_dir/external/toybox/LICENSE"
-)
-for name in "${!licenses[@]}"; do
-  install -m 0644 "${licenses[$name]}" "$package/share/licenses/$name"
-done
+while IFS='|' read -r name license; do
+  install -m 0644 "$license" "$package/share/licenses/$name"
+done <<EOF_LICENSES
+Go|$GOROOT/LICENSE
+Soong|$source_dir/build/soong/licenses/LICENSE
+Blueprint|$source_dir/build/blueprint/LICENSE
+Go-Protobuf|$source_dir/external/golang-protobuf/LICENSE
+Starlark|$source_dir/external/starlark-go/LICENSE
+Pogreb|$source_dir/external/pogreb/LICENSE
+Go-cmp|$source_dir/external/go-cmp/LICENSE
+Kati|$source_dir/external/kati/LICENSE
+Ninja|$source_dir/external/ninja/COPYING
+Toybox|$source_dir/external/toybox/LICENSE
+EOF_LICENSES

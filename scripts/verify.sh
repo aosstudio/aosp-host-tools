@@ -13,7 +13,16 @@ mkdir -p "$TMPDIR"
 tar -xzf "out/dist/$name.tar.gz" -C "$work"
 bin="$work/$name/bin"
 if [[ $group == bootstrap || $group == generators ]]; then
-  if [[ $HOST_ARCH == x86_64 ]]; then
+  if [[ $HOST_OS == macos ]]; then
+    for program in "$bin"/*; do
+      [[ ${program##*/} != aconfig-to-metalava-flags ]] || continue
+      bash "$root/build-common/scripts/check-macho.sh" "$MACOS_ARCH" "$MACOSX_DEPLOYMENT_TARGET" "$program"
+    done
+    if [[ $(uname -m) != "$MACOS_ARCH" ]] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+      printf '%s\n' 'Verified x86-64 Mach-O files. Runtime checks require an Intel Mac or Rosetta.'
+      exit 0
+    fi
+  elif [[ $HOST_ARCH == x86_64 ]]; then
     bash "$root/build-common/scripts/check-x86-64-baseline.sh" "$bin"
   else
     for program in "$bin"/*; do

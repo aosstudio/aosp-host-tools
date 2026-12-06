@@ -11,8 +11,7 @@ sets=$(sed -n 's/^RELEASE_ACONFIG_VALUE_SETS :=\$= //p' "$release_flags")
 args=()
 for item in $sets; do
     release=${item#"$prefix"}
-    files=("$source_dir"/build/release/aconfig/"$release"/android.content.res/*.textproto)
-    for file in "${files[@]}"; do
+    for file in "$source_dir"/build/release/aconfig/"$release"/android.content.res/*.textproto; do
         printf 'value %s\n' "$file"
         args+=(--values "$file")
     done
