@@ -13,11 +13,7 @@ tar -xzf "$root/out/inputs/tool/$JDK_ASSET" -C "$jdk"
 "$jdk/bin/java" -version
 tar -xzf "$root/out/dist/$BOOTSTRAP_PACKAGE.tar.gz" -C "$work"
 merge_zips="$work/$BOOTSTRAP_PACKAGE/bin/merge_zips"
-if [[ $HOST_OS == macos ]]; then
-  jar_date=$(date -u -r "$SOURCE_DATE_EPOCH" '+%FT%TZ')
-else
-  jar_date=$(date -u -d "@$SOURCE_DATE_EPOCH" '+%FT%TZ')
-fi
+jar_date=$(date -u -d "@$SOURCE_DATE_EPOCH" '+%FT%TZ')
 
 compiler_list=$("$python" "$root/scripts/inputs.py" java --jars compiler)
 runtime_list=$("$python" "$root/scripts/inputs.py" java --jars metalava)
