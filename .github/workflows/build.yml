@@ -2,35 +2,6 @@ name: Build
 
 on:
   workflow_dispatch:
-    inputs:
-      all:
-        description: Build all supported targets
-        type: boolean
-        default: false
-      x86_64-linux-gnu:
-        description: Linux x86-64 with glibc
-        type: boolean
-        default: true
-      x86_64-linux-musl:
-        description: Linux x86-64 with musl
-        type: boolean
-        default: false
-      aarch64-linux-gnu:
-        description: Linux ARM64 with glibc
-        type: boolean
-        default: false
-      aarch64-linux-musl:
-        description: Linux ARM64 with musl
-        type: boolean
-        default: false
-      aarch64-macos:
-        description: macOS ARM64
-        type: boolean
-        default: false
-      x86_64-macos:
-        description: macOS x86-64 (cross-compiled)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -40,122 +11,31 @@ defaults:
     shell: bash
 
 jobs:
-  plan:
-    runs-on: ubuntu-26.04
-    outputs:
-      hosts: ${{ steps.targets.outputs.hosts }}
-      tools: ${{ steps.targets.outputs.tools }}
-    steps:
-      - name: Select build targets
-        id: targets
-        env:
-          DISPATCH_INPUTS: ${{ toJSON(inputs) }}
-        run: |
-          hosts=$(jq -c '
-            map(. + {triplet: (.arch + "-" + .os + (if .os == "linux" then "-" + .libc else "" end))})
-          ' <<'JSON'
-          [
-            {
-              "arch": "x86_64",
-              "os": "linux",
-              "libc": "gnu",
-              "runner": "ubuntu-26.04",
-              "image": "docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d"
-            },
-            {
-              "arch": "x86_64",
-              "os": "linux",
-              "libc": "musl",
-              "runner": "ubuntu-26.04",
-              "image": "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
-            },
-            {
-              "arch": "aarch64",
-              "os": "linux",
-              "libc": "gnu",
-              "runner": "ubuntu-26.04-arm",
-              "image": "docker.io/library/debian:trixie-20261123-slim@sha256:65d15c0ac2dd6639a130a05ffaf36b9d60697ef8d07125d79aecaaa9871bc97b"
-            },
-            {
-              "arch": "aarch64",
-              "os": "linux",
-              "libc": "musl",
-              "runner": "ubuntu-26.04-arm",
-              "image": "docker.io/library/alpine:3.24.4@sha256:1829893486be257df5049ab3b7fc95afbd0fc09d89803cbc580bda1ba5386b29"
-            },
-            {
-              "arch": "aarch64",
-              "os": "macos",
-              "libc": "",
-              "runner": "xcode-27",
-              "image": ""
-            },
-            {
-              "arch": "x86_64",
-              "os": "macos",
-              "libc": "",
-              "runner": "xcode-27",
-              "image": ""
-            }
-          ]
-          JSON
-          )
-          targets=$(jq -c --argjson inputs "$DISPATCH_INPUTS" '
-            map(select(.triplet as $target | $inputs.all or $inputs[$target] == true))
-            | if length == 0 then error("Select at least one host ABI") else . end
-          ' <<< "$hosts")
-          # The Intel macOS generators run the ARM64 bootstrap tools on the build host.
-          bootstrap=$(jq -c --argjson hosts "$hosts" '
-            if any(.triplet == "x86_64-macos") and all(.triplet != "aarch64-macos") then
-              . + [$hosts[] | select(.triplet == "aarch64-macos")]
-            else . end
-          ' <<< "$targets")
-          tools=$(jq -c '
-            map(. + {group: "generators"}) +
-            [ .[] | select(.triplet == "x86_64-linux-gnu") | . + {group: "java"} ]
-          ' <<< "$targets")
-          printf 'hosts=%s\ntools=%s\n' "$bootstrap" "$tools" >> "$GITHUB_OUTPUT"
-
   bootstrap:
-    name: Bootstrap ${{ matrix.triplet }}
-    needs: plan
+    name: Bootstrap
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.hosts) }}
     uses: ./.github/workflows/build-stage.yml
     with:
       group: bootstrap
-      arch: ${{ matrix.arch }}
-      os: ${{ matrix.os }}
-      libc: ${{ matrix.libc }}
-      runner: ${{ matrix.runner }}
-      image: ${{ matrix.image }}
 
   tools:
-    name: ${{ matrix.group }} ${{ matrix.triplet }}
-    needs: [plan, bootstrap]
+    name: ${{ matrix.group }}
+    needs: bootstrap
     permissions:
       contents: read
       packages: write
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.tools) }}
+        group: [generators, java]
     uses: ./.github/workflows/build-stage.yml
     with:
       group: ${{ matrix.group }}
-      arch: ${{ matrix.arch }}
-      os: ${{ matrix.os }}
-      libc: ${{ matrix.libc }}
-      runner: ${{ matrix.runner }}
-      image: ${{ matrix.image }}
 
   publish:
-    needs: [plan, bootstrap, tools]
+    needs: [bootstrap, tools]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
@@ -172,26 +52,20 @@ jobs:
 
       - name: Prepare Nightly assets
         id: nightly
-        env:
-          TOOLS: ${{ needs.plan.outputs.tools }}
         run: |
           shopt -s nullglob
           assets=()
-          targets=$(jq -r '
-            .[] |
-            if .group == "java" then ["java", ""]
-            else
-              .triplet as $host |
-              ["bootstrap", $host], ["generators", $host]
-            end | @tsv
-          ' <<< "$TOOLS")
-          while IFS=$'\t' read -r group host; do
-            packages=(out/dist/aosstudio-aosp-host-tools-"$group"-*"${host:+-$host}".tar.gz)
+          for group in bootstrap generators java; do
+            suffix=-x86_64-linux-gnu
+            if [[ $group == java ]]; then
+              suffix=
+            fi
+            packages=(out/dist/aosstudio-aosp-host-tools-"$group"-*"$suffix".tar.gz)
             test "${#packages[@]}" -eq 1
             test -s "${packages[0]}"
             assets+=("${packages[0]}")
-          done <<< "$targets"
-          printf '%s\n' 'assets<<EOF' "${assets[@]}" 'EOF' >> "$GITHUB_OUTPUT"
+          done
+          printf '%s\n' 'assets<<EOF' "${assets[@]}" EOF >> "$GITHUB_OUTPUT"
 
       - name: Publish Nightly release
         uses: aosstudio/build-common/actions/publish-nightly@4cfb827d910ae04fe88219c04544671c4f4bf7cb

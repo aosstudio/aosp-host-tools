@@ -5,7 +5,6 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
-from os import environ
 from pathlib import Path
 import tarfile
 from typing import NotRequired, TypedDict, cast
@@ -22,7 +21,6 @@ class Download(TypedDict):
     sha256: str
     license: str
     scopes: NotRequired[list[str]]
-    hosts: NotRequired[list[str]]
 
 
 class Source(Download):
@@ -94,11 +92,8 @@ def prepare(group_names: list[str], source: Path | None) -> None:
         for job in jobs:
             job.result()
     with ThreadPoolExecutor(max_workers=6) as pool:
-        host = environ.get("HOST_TRIPLET", "x86_64-linux-gnu")
         jobs = [
-            pool.submit(fetch, "tool", name, entry)
-            for name, entry in tools.items()
-            if "hosts" not in entry or host in entry["hosts"]
+            pool.submit(fetch, "tool", name, entry) for name, entry in tools.items()
         ]
         for job in jobs:
             job.result()

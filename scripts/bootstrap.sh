@@ -14,9 +14,6 @@ export GOROOT="$work/go" GOPATH="$work/gopath" GOCACHE="$work/go-cache"
 export GO111MODULE=off GOAMD64=v1 GOENV=off GOTOOLCHAIN=local GOPROXY=off CGO_ENABLED=0
 go="$GOROOT/bin/go"
 "$go" version
-if [[ $HOST_OS == macos ]]; then
-  export GOOS=darwin GOARCH="$GO_TARGET_ARCH"
-fi
 
 # The upstream Go tools use import paths assigned by the AOSP bootstrap.
 link_go_package() {
@@ -42,9 +39,6 @@ for tool in sbox merge_zips zipsync; do
 done
 
 kati_commit=81362a8030f5639195cda24a3e651892c0a185f4
-if [[ $HOST_OS == macos ]]; then
-  NATIVE_FLAGS+=" -arch $MACOS_ARCH"
-fi
 (
   cd "$source_dir/external/kati"
   patch --batch -p1 -i "$root/patches/ckati-handle-empty-file.patch"
@@ -59,26 +53,15 @@ fi
   mkdir -p "$work/host-bin"
   ln -sf -- "$(command -v "${PYTHON:-python3}")" "$work/host-bin/python"
   export PATH="$work/host-bin:$PATH"
-  if [[ $HOST_OS == macos ]]; then
-    # Darwin debug maps retain the absolute object paths and their timestamps.
-    CXX="$NATIVE_CXX" CXXFLAGS="-O2 -g0 $NATIVE_FLAGS" "${PYTHON:-python3}" configure.py --with-python=python3
-    ninja -j"$jobs" ninja
-  else
-    CXX="$NATIVE_CXX" CFLAGS="-O2 $NATIVE_FLAGS" "${PYTHON:-python3}" configure.py --bootstrap
-  fi
+  CXX="$NATIVE_CXX" CFLAGS="-O2 $NATIVE_FLAGS" "${PYTHON:-python3}" configure.py --bootstrap
   install -m 0755 ninja "$package/bin/ninja"
 )
 (
   cd "$source_dir/external/toybox"
-  if [[ $HOST_OS == macos ]]; then
-    "$BUILD_MAKE" macos_defconfig CC="$NATIVE_CC" CFLAGS="$NATIVE_FLAGS"
-    CPUS=$jobs "$BUILD_MAKE" CC="$NATIVE_CC" CFLAGS="$NATIVE_FLAGS"
-  else
-    cp config-linux .config
-    "$BUILD_MAKE" silentoldconfig </dev/null
-    # Keep the ELF ABI notes for the baseline check.
-    "$BUILD_MAKE" -j"$jobs" CC="$NATIVE_CC" CFLAGS="$NATIVE_FLAGS" STRIP='strip -s -R .comment'
-  fi
+  cp config-linux .config
+  "$BUILD_MAKE" silentoldconfig </dev/null
+  # Keep the ELF ABI notes for the baseline check.
+  "$BUILD_MAKE" -j"$jobs" CC="$NATIVE_CC" CFLAGS="$NATIVE_FLAGS" STRIP='strip -s -R .comment'
   install -m 0755 toybox "$package/bin/toybox"
 )
 

@@ -83,29 +83,7 @@
       "go1.25.4.linux-amd64.tar.gz": {
         "url": "https://go.dev/dl/go1.25.4.linux-amd64.tar.gz",
         "sha256": "9fa5ffeda4170de60f67f3aa0f824e426421ba724c21e133c1e35d6159ca1bec",
-        "license": "BSD-3-Clause",
-        "hosts": [
-          "x86_64-linux-gnu",
-          "x86_64-linux-musl"
-        ]
-      },
-      "go1.25.4.linux-arm64.tar.gz": {
-        "url": "https://go.dev/dl/go1.25.4.linux-arm64.tar.gz",
-        "sha256": "a68e86d4b72c2c2fecf7dfed667680b6c2a071221bbdb6913cf83ce3f80d9ff0",
-        "license": "BSD-3-Clause",
-        "hosts": [
-          "aarch64-linux-gnu",
-          "aarch64-linux-musl"
-        ]
-      },
-      "go1.25.4.darwin-arm64.tar.gz": {
-        "url": "https://go.dev/dl/go1.25.4.darwin-arm64.tar.gz",
-        "sha256": "c1b04e74251fe1dfbc5382e73d0c6d96f49642d8aebb7ee10a7ecd4cae36ebd2",
-        "license": "BSD-3-Clause",
-        "hosts": [
-          "aarch64-macos",
-          "x86_64-macos"
-        ]
+        "license": "BSD-3-Clause"
       }
     }
   },
@@ -235,35 +213,22 @@
       "protoc-4.33.5-linux-x86_64.exe": {
         "url": "https://repo.maven.apache.org/maven2/com/google/protobuf/protoc/4.33.5/protoc-4.33.5-linux-x86_64.exe",
         "sha256": "e8d496f7dacade5bf42a11f4fbeb61e9bdfddd494fd292f5f1881ddc169e69cf",
-        "license": "BSD-3-Clause",
-        "hosts": [
-          "x86_64-linux-gnu",
-          "x86_64-linux-musl"
-        ]
+        "license": "BSD-3-Clause"
       },
       "rustc-1.93.0-x86_64-unknown-linux-gnu.tar.xz": {
         "url": "https://static.rust-lang.org/dist/rustc-1.93.0-x86_64-unknown-linux-gnu.tar.xz",
         "sha256": "00c6e6740ea6a795e33568cd7514855d58408a1180cd820284a7bbf7c46af715",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "x86_64-linux-gnu"
-        ]
+        "license": "MIT OR Apache-2.0"
       },
       "cargo-1.93.0-x86_64-unknown-linux-gnu.tar.xz": {
         "url": "https://static.rust-lang.org/dist/cargo-1.93.0-x86_64-unknown-linux-gnu.tar.xz",
         "sha256": "c23de3ae709ff33eed5e4ae59d1f9bcd75fa4dbaa9fb92f7b06bfb534b8db880",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "x86_64-linux-gnu"
-        ]
+        "license": "MIT OR Apache-2.0"
       },
       "rust-std-1.93.0-x86_64-unknown-linux-gnu.tar.xz": {
         "url": "https://static.rust-lang.org/dist/rust-std-1.93.0-x86_64-unknown-linux-gnu.tar.xz",
         "sha256": "a849a418d0f27e69573e41763c395e924a0b98c16fcdc55599c1c79c27c1c777",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "x86_64-linux-gnu"
-        ]
+        "license": "MIT OR Apache-2.0"
       },
       "aho-corasick-1.1.4.crate": {
         "url": "https://static.crates.io/crates/aho-corasick/aho-corasick-1.1.4.crate",
@@ -578,231 +543,7 @@
       "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
         "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
         "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "x86_64-linux-gnu"
-        ]
-      },
-      "aosstudio-jdk-21.0.13.1-2-x86_64-linux-musl.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-musl.tar.gz",
-        "sha256": "648aed362b90889a60f52c9d33fbd2605d8d3eeaf931445bc3a53698aaa76f1c",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "x86_64-linux-musl"
-        ]
-      },
-      "alpine-libcxx-LICENSE": {
-        "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.3/libcxx/LICENSE.TXT",
-        "license": "Apache-2.0 WITH LLVM-exception",
-        "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
-        "hosts": [
-          "x86_64-linux-musl",
-          "aarch64-linux-musl"
-        ]
-      },
-      "alpine-libcxxabi-LICENSE": {
-        "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.3/libcxxabi/LICENSE.TXT",
-        "license": "Apache-2.0 WITH LLVM-exception",
-        "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c",
-        "hosts": [
-          "x86_64-linux-musl",
-          "aarch64-linux-musl"
-        ]
-      },
-      "alpine-libunwind-LICENSE": {
-        "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.3/libunwind/LICENSE.TXT",
-        "license": "Apache-2.0 WITH LLVM-exception",
-        "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d",
-        "hosts": [
-          "x86_64-linux-musl",
-          "aarch64-linux-musl"
-        ]
-      },
-      "alpine-expat-LICENSE": {
-        "url": "https://raw.githubusercontent.com/libexpat/libexpat/R_2_11_0/expat/COPYING",
-        "license": "MIT",
-        "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
-        "hosts": [
-          "x86_64-linux-musl",
-          "aarch64-linux-musl"
-        ]
-      },
-      "alpine-libpng-LICENSE": {
-        "url": "https://raw.githubusercontent.com/pnggroup/libpng/v1.6.59/LICENSE",
-        "license": "libpng-2.0",
-        "sha256": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
-        "hosts": [
-          "x86_64-linux-musl",
-          "aarch64-linux-musl"
-        ]
-      },
-      "alpine-zlib-LICENSE": {
-        "url": "https://raw.githubusercontent.com/madler/zlib/v1.4/LICENSE",
-        "license": "Zlib",
-        "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
-        "hosts": [
-          "x86_64-linux-musl",
-          "aarch64-linux-musl"
-        ]
-      },
-      "rustc-1.93.0-x86_64-unknown-linux-musl.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/rustc-1.93.0-x86_64-unknown-linux-musl.tar.xz",
-        "sha256": "24a59e5c6807b07202d4c8021f505d46aa6504897d0c8e7ecba2b5f0f221afd8",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "x86_64-linux-musl"
-        ]
-      },
-      "cargo-1.93.0-x86_64-unknown-linux-musl.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/cargo-1.93.0-x86_64-unknown-linux-musl.tar.xz",
-        "sha256": "1eee0f6752a31430dc7cf16718de55ef7ad45882cc4c05fa97f1ef280af61135",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "x86_64-linux-musl"
-        ]
-      },
-      "rust-std-1.93.0-x86_64-unknown-linux-musl.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/rust-std-1.93.0-x86_64-unknown-linux-musl.tar.xz",
-        "sha256": "874658d2ced1ed2b9bf66c148b78a2e10cad475d0a4db32e68a08900905b89b8",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "x86_64-linux-musl"
-        ]
-      },
-      "protoc-4.33.5-linux-aarch_64.exe": {
-        "url": "https://repo.maven.apache.org/maven2/com/google/protobuf/protoc/4.33.5/protoc-4.33.5-linux-aarch_64.exe",
-        "sha256": "f5b75fc64531cc68201a955c496ddc1079be73e9d2acf3b39f275ba01545862f",
-        "license": "BSD-3-Clause",
-        "hosts": [
-          "aarch64-linux-gnu",
-          "aarch64-linux-musl"
-        ]
-      },
-      "rustc-1.93.0-aarch64-unknown-linux-gnu.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/rustc-1.93.0-aarch64-unknown-linux-gnu.tar.xz",
-        "sha256": "1a9045695892ec08d8e9751bf7cf7db71fe27a6202dd12ce13aca48d0602dbde",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-linux-gnu"
-        ]
-      },
-      "cargo-1.93.0-aarch64-unknown-linux-gnu.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/cargo-1.93.0-aarch64-unknown-linux-gnu.tar.xz",
-        "sha256": "5998940b8b97286bb67facb1a85535eeb3d4d7a61e36a85e386e5c0c5cfe5266",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-linux-gnu"
-        ]
-      },
-      "rust-std-1.93.0-aarch64-unknown-linux-gnu.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/rust-std-1.93.0-aarch64-unknown-linux-gnu.tar.xz",
-        "sha256": "84e82ff52c39c64dfd0e1c2d58fd3d5309d1d2502378131544c0d486b44af20a",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-linux-gnu"
-        ]
-      },
-      "rustc-1.93.0-aarch64-unknown-linux-musl.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/rustc-1.93.0-aarch64-unknown-linux-musl.tar.xz",
-        "sha256": "5371915850179d910d3eca32cb8f9240c336a1fdc830286242daf4b26227295f",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-linux-musl"
-        ]
-      },
-      "cargo-1.93.0-aarch64-unknown-linux-musl.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/cargo-1.93.0-aarch64-unknown-linux-musl.tar.xz",
-        "sha256": "da3d215cc53cb72e203c25db874e8140b71945d0be1d409045f9e2b32a6e2345",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-linux-musl"
-        ]
-      },
-      "rust-std-1.93.0-aarch64-unknown-linux-musl.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/rust-std-1.93.0-aarch64-unknown-linux-musl.tar.xz",
-        "sha256": "bab885a87da586040064064bd1c314d707164d8dc0fefee39d59be7f15ce6f7d",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-linux-musl"
-        ]
-      },
-      "aosstudio-jdk-21.0.13.1-2-aarch64-linux-gnu.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-aarch64-linux-gnu.tar.gz",
-        "sha256": "3c3ad40acfc012b0d4ca32ab8701611b3413d741f557359e0f35db6f7de31674",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "aarch64-linux-gnu"
-        ]
-      },
-      "aosstudio-jdk-21.0.13.1-2-aarch64-linux-musl.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-aarch64-linux-musl.tar.gz",
-        "sha256": "5100c0b332d43f4543383872d1bcd73fc8b0df9acfac2e50842bde85b5f90e77",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "aarch64-linux-musl"
-        ]
-      },
-      "rustc-1.93.0-aarch64-apple-darwin.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/2026-01-22/rustc-1.93.0-aarch64-apple-darwin.tar.xz",
-        "sha256": "092be03c02b44c405dab1232541c84f32b2d9e8295747568c3d531dd137221dc",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-macos",
-          "x86_64-macos"
-        ]
-      },
-      "cargo-1.93.0-aarch64-apple-darwin.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/2026-01-22/cargo-1.93.0-aarch64-apple-darwin.tar.xz",
-        "sha256": "6443909350322ad07f09bb5edfd9ff29268e6fe88c7d78bfba7a5e254248dc25",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-macos",
-          "x86_64-macos"
-        ]
-      },
-      "rust-std-1.93.0-aarch64-apple-darwin.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/2026-01-22/rust-std-1.93.0-aarch64-apple-darwin.tar.xz",
-        "sha256": "8603c63715349636ed85b4fe716c4e827a727918c840e54aff5b243cedadf19b",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "aarch64-macos",
-          "x86_64-macos"
-        ]
-      },
-      "rust-std-1.93.0-x86_64-apple-darwin.tar.xz": {
-        "url": "https://static.rust-lang.org/dist/2026-01-22/rust-std-1.93.0-x86_64-apple-darwin.tar.xz",
-        "sha256": "f112d41c8a31794f0f561d37fe77010ed0b405fa70284a2910891869d8c52418",
-        "license": "MIT OR Apache-2.0",
-        "hosts": [
-          "x86_64-macos"
-        ]
-      },
-      "protoc-4.33.5-osx-aarch_64.exe": {
-        "url": "https://repo.maven.apache.org/maven2/com/google/protobuf/protoc/4.33.5/protoc-4.33.5-osx-aarch_64.exe",
-        "sha256": "bb621b25a3dd7a1d0f431196f9249143f3992eb51d47891d5aaf935f5b583096",
-        "license": "BSD-3-Clause",
-        "hosts": [
-          "aarch64-macos",
-          "x86_64-macos"
-        ]
-      },
-      "libpng-1.6.59.tar.gz": {
-        "url": "https://codeload.github.com/pnggroup/libpng/tar.gz/refs/tags/v1.6.59",
-        "sha256": "2540302a1844ad2b2b501977abecfa850f265f97b78f065a712ab4074a89f5b5",
-        "license": "libpng-2.0",
-        "hosts": [
-          "aarch64-macos",
-          "x86_64-macos"
-        ]
-      },
-      "aosstudio-jdk-21.0.13.1-2-aarch64-macos.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-aarch64-macos.tar.gz",
-        "sha256": "6bd79bb074ca98f9acaa8ce28e236ab238d03141b0bfceaa24954ebe12a3c00a",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "aarch64-macos",
-          "x86_64-macos"
-        ]
+        "license": "GPL-2.0-only WITH Classpath-exception-2.0"
       }
     }
   },
@@ -827,10 +568,7 @@
       "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
         "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
         "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "x86_64-linux-gnu"
-        ]
+        "license": "GPL-2.0-only WITH Classpath-exception-2.0"
       },
       "annotations-32.2.0-alpha02.jar": {
         "url": "https://dl.google.com/dl/android/maven2/com/android/tools/annotations/32.2.0-alpha02/annotations-32.2.0-alpha02.jar",
@@ -1457,39 +1195,6 @@
         "license": "Unicode-DFS-2016",
         "scopes": [
           "antlr"
-        ]
-      },
-      "aosstudio-jdk-21.0.13.1-2-x86_64-linux-musl.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-musl.tar.gz",
-        "sha256": "648aed362b90889a60f52c9d33fbd2605d8d3eeaf931445bc3a53698aaa76f1c",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "x86_64-linux-musl"
-        ]
-      },
-      "aosstudio-jdk-21.0.13.1-2-aarch64-linux-gnu.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-aarch64-linux-gnu.tar.gz",
-        "sha256": "3c3ad40acfc012b0d4ca32ab8701611b3413d741f557359e0f35db6f7de31674",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "aarch64-linux-gnu"
-        ]
-      },
-      "aosstudio-jdk-21.0.13.1-2-aarch64-linux-musl.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-aarch64-linux-musl.tar.gz",
-        "sha256": "5100c0b332d43f4543383872d1bcd73fc8b0df9acfac2e50842bde85b5f90e77",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "aarch64-linux-musl"
-        ]
-      },
-      "aosstudio-jdk-21.0.13.1-2-aarch64-macos.tar.gz": {
-        "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-aarch64-macos.tar.gz",
-        "sha256": "6bd79bb074ca98f9acaa8ce28e236ab238d03141b0bfceaa24954ebe12a3c00a",
-        "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-        "hosts": [
-          "aarch64-macos",
-          "x86_64-macos"
         ]
       }
     }
