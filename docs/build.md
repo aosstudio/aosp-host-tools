@@ -38,4 +38,6 @@ The checks exercise the released configuration, the Kati/Ninja handoff, Soong ZI
 
 ## GitHub Actions
 
-Run the Build workflow manually. It builds the bootstrap archive, then uses it to build the generators and shared Java archives in separate Debian x86-64 jobs. Successful runs on `main` publish all three archives. [Build workflow](../.github/workflows/build.yml)
+Run [Build](../.github/workflows/build.yml) manually. It builds the bootstrap archive, then uses it to build the generators and shared Java archives in separate Debian x86-64 jobs. Successful runs on `main` publish all three archives to Nightly.
+
+Run [Release](../.github/workflows/release.yml) on `main` with a positive build revision starting at `1`. It copies all three Nightly archives unchanged to a single tag using the locked AOSP version, for example `v17.0.0_r1-1`. Use a new revision if the bytes change.

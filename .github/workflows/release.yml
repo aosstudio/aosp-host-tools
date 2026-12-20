@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_revision:
+        description: AOSStudio build revision for the locked AOSP version
+        required: true
+        type: string
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    concurrency:
+      group: nightly-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: List all packages for the locked AOSP version
+        id: metadata
+        run: make release-metadata
+
+      - name: Publish versioned release
+        uses: aosstudio/build-common/actions/publish-versioned@d0fc4e88eeca2369bfb763ca95436d5e2121fc2c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          version: ${{ steps.metadata.outputs.version }}
+          build_revision: ${{ inputs.build_revision }}
+          assets: ${{ steps.metadata.outputs.assets }}

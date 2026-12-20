@@ -31,6 +31,11 @@ verify: verify-bootstrap verify-generators verify-java
 package-name:
 	@printf '%s.tar.gz\n' '$(call package_name,$(GROUP))'
 
+.PHONY: release-metadata
+release-metadata:
+	@printf 'version=%s\n' '$(AOSP_VERSION)' >> "$$GITHUB_OUTPUT"
+	@printf '%s\n' 'assets<<EOF' $(foreach group,$(GROUPS),'$(call package_name,$(group)).tar.gz') EOF >> "$$GITHUB_OUTPUT"
+
 check-build-host:
 	@test "$$(uname -sm)" = 'Linux x86_64' && getconf GNU_LIBC_VERSION >/dev/null || \
 		{ printf '%s\n' 'Use Debian x86-64 with glibc for AOSP Host Tools.' >&2; exit 1; }
